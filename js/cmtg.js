@@ -31,10 +31,18 @@
 
   // ---------- Trạng thái ----------
 
+  // Nhóm mặc định theo ngày: [Tháp Ma Hồn, Lôi Đài]
+  function defaultDayGroups(day) {
+    if (day <= 4) return ["so", "nhe"];      // Ngày 1–4: Sơ + Hạng Nhẹ
+    if (day <= 11) return ["trung", "long"]; // Ngày 5–11: Trung + Hạng Lông
+    return ["cao", "nang"];                  // Ngày 12–15: Cao + Hạng Nặng
+  }
+
   function defaultState() {
     const days = [];
     for (let i = 0; i < D.days; i++) {
-      days.push({ tg: "so", tr: "", lg: "long", lr: "" });
+      const g = defaultDayGroups(i + 1);
+      days.push({ tg: g[0], tr: "", lg: g[1], lr: "" });
     }
     return {
       phoBan: D.defaults.phoBan,
