@@ -12,7 +12,7 @@
   // Dòng trống khi bấm "+ Thêm"
   const NEW_ROW = {
     packages: () => ({ name: "Gói mới", price: 0, nb: 0, item: 0, max: 10, q1: 0, q2: 0 }),
-    le: () => ({ name: "Quà mới", amount: 1, cost: 0, sale: "", pick: false }),
+    le: () => ({ name: "Quà mới", amount: 1, cost: 0, sale: "", pick: false, cnt: 1 }),
     shop: () => ({ name: "Vật phẩm mới", amount: 1, req: 0, cost: 0, max: 1, qty: 0, note: "" }),
     refund: () => ({ req: 0, choice: 0, options: [["Quà", 1]] }),
   };
@@ -85,12 +85,12 @@
     const nbTotal = nb1 + nb2;
 
     // Mỗi lễ đổi 1 lần: tick -> SL = số lễ
-    const leCount = dbl ? 2 : 1;
     let leNeed = 0;
     const le = state.le.map((r) => {
       const hasSale = r.sale !== "" && r.sale != null;
       const price = hasSale ? num(r.sale) : num(r.cost);
-      const count = r.pick ? leCount : 0;
+      // Lễ đơn: luôn 1. Lễ đôi: chỉnh được 1–2 (mặc định 1)
+      const count = !r.pick ? 0 : dbl ? Math.min(2, Math.max(1, num(r.cnt) || 1)) : 1;
       leNeed += price * count;
       return { price, hasSale, count, total: price * count, got: count * (num(r.amount) || 1) };
     });
@@ -198,7 +198,9 @@
         <td><input type="number" class="w-num" min="0" placeholder="không giảm" data-path="le.${i}.sale" data-kind="num" value="${esc(r.sale)}"></td>
         <td class="xu" id="lePrice${i}"></td>
         <td class="hl"><input type="checkbox" data-path="le.${i}.pick" ${r.pick ? "checked" : ""}></td>
-        <td class="xu" id="leCnt${i}"></td><td id="leTot${i}"></td>
+        <td id="leCnt${i}">${state.doubleLe
+          ? `<input type="number" class="w-qty" min="1" max="2" data-path="le.${i}.cnt" data-kind="num" value="${esc(r.cnt ?? 1)}">`
+          : ""}</td><td id="leTot${i}"></td>
         ${delBtn("le", i)}</tr>`;
     });
     h += `</tbody><tfoot>
@@ -298,7 +300,7 @@
     // Lễ
     c.le.forEach((x, i) => {
       setText("lePrice" + i, fmt(x.price) + (x.hasSale ? " (giảm)" : ""), "xu");
-      setText("leCnt" + i, fmt(x.count), x.count ? "xu" : "muted");
+      if (!state.doubleLe) setText("leCnt" + i, fmt(x.count), x.count ? "xu" : "muted");
       setText("leTot" + i, fmt(x.total));
     });
     setText("leNeed", fmt(c.leNeed));

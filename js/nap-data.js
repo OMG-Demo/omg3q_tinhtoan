@@ -19,10 +19,10 @@ const NAP_DATA = {
 
   // Đổi quà Lễ bằng Vật phẩm lễ (6 ngày, cộng dồn vật phẩm của cả 2 lễ)
   // cost = giá gốc, sale = giá đã giảm ("" = không giảm)
-  // pick = có đổi không; mỗi lễ đổi 1 lần -> tick thì SL nhận = số lễ (đơn 1, đôi 2)
+  // pick = có đổi không; cnt = SL nhận khi Lễ đôi (1–2, mặc định 1). Lễ đơn luôn = 1
   le: [
-    { name: "Túi Chọn Thời Trang Huyền Kim", amount: 1, cost: 180, sale: "", pick: true },
-    { name: "Túi Chọn Trân Phẩm Tướng", amount: 1, cost: 100, sale: "", pick: true },
+    { name: "Túi Chọn Thời Trang Huyền Kim", amount: 1, cost: 180, sale: "", pick: true, cnt: 1 },
+    { name: "Túi Chọn Trân Phẩm Tướng", amount: 1, cost: 100, sale: "", pick: true, cnt: 1 },
   ],
 
   // Tiệm thần bí (6 ngày): 1 NB = 1 điểm, cộng dồn NB của cả 2 lễ
