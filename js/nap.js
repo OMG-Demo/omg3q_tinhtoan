@@ -330,11 +330,22 @@
 
     // Tổng quà
     const rows = [...c.agg.entries()].filter(([, a]) => a.q > 0);
-    $("tblAgg").innerHTML = rows.length
-      ? `<thead><tr><th class="left">Vật phẩm</th><th>Số lượng</th><th class="left">Nguồn</th></tr></thead><tbody>` +
-        rows.map(([n, a]) => `<tr><td class="left">${esc(n)}</td><td class="xu">${fmt(a.q)}</td><td class="left muted">${[...a.src].join(", ")}</td></tr>`).join("") +
-        "</tbody>"
-      : `<tbody><tr><td class="empty">Chưa có quà nào.</td></tr></tbody>`;
+    // Quà hoàn trả đã chọn nhưng mốc chưa đạt -> hiện mờ, không cộng vào tổng
+    const pending = state.refund.map((t, i) => {
+      const o = t.options[num(t.choice)];
+      if (!o || c.refund[i].reached) return "";
+      return `<tr class="pending"><td class="left">${esc(o[0])}</td><td>${fmt(o[1])}</td>
+        <td class="left">Hoàn trả mốc ${fmt(t.req)} — <span class="bad">chưa đạt, thiếu ${fmt(c.refund[i].missing)} NB nạp Lễ 1</span></td></tr>`;
+    }).join("");
+    $("tblAgg").innerHTML =
+      `<thead><tr><th class="left">Vật phẩm</th><th>Số lượng</th><th class="left">Nguồn</th></tr></thead><tbody>` +
+      (rows.length
+        ? rows.map(([n, a]) => `<tr><td class="left">${esc(n)}</td><td class="xu">${fmt(a.q)}</td><td class="left muted">${[...a.src].join(", ")}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="empty">Chưa có quà nào.</td></tr>`) +
+      (pending
+        ? `<tr class="pending-head"><td colspan="3" class="left">⏳ Quà hoàn trả đã chọn nhưng chưa đạt mốc (chưa tính vào tổng)</td></tr>` + pending
+        : "") +
+      "</tbody>";
 
     // Tổng kết
     const stat = (k, v, cls = "") => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`;

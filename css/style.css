@@ -211,3 +211,5 @@ body.editing .tier { opacity: 1; }
 }
 .chip input:checked + span { border-color: var(--accent); background: rgba(181, 124, 255, .22); }
 .chip b { color: var(--gold); }
+table.grid tr.pending td { color: var(--muted); }
+table.grid tr.pending-head td { color: var(--gold); font-size: .85rem; padding-top: 14px; }
