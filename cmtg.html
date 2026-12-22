@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tính Xu Skin Tử CMTG</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="top">
+      <h1>💜 Tính Xu Skin Tử CMTG</h1>
+      <a class="back" href="index.html">← Trang chủ</a>
+    </header>
+
+    <!-- Tổng kết -->
+    <section class="panel summary">
+      <div class="stats">
+        <div class="stat"><div class="k">Quà mốc (cộng dồn)</div><div class="v" id="sumMilestone">0</div></div>
+        <div class="stat"><div class="k">Quà 15 ngày</div><div class="v" id="sumDaily">0</div></div>
+        <div class="stat gold"><div class="k">Tổng Kim Tinh Vân</div><div class="v" id="sumTotal">0</div></div>
+        <div class="stat"><div class="k">Mục tiêu</div><div class="v" id="target">0</div></div>
+        <div class="stat bad" id="remainBox"><div class="k" id="remainLabel">Còn thiếu</div><div class="v" id="remain">0</div></div>
+      </div>
+      <div class="progress" id="progress"><div></div></div>
+      <div class="progress-label" id="progressLabel">0%</div>
+      <div class="actions">
+        <button class="primary" id="btnSave">💾 Lưu</button>
+        <button class="danger" id="btnReset">↺ Đặt lại mặc định</button>
+        <span class="save-state" id="saveState"></span>
+      </div>
+    </section>
+
+    <!-- Mốc tích lũy -->
+    <section class="panel">
+      <h2>Quà mốc <small>— nhận cộng dồn tất cả các mốc thấp hơn mốc đã chọn</small></h2>
+      <div class="grid-3">
+        <div class="field">
+          <label for="selPhoBan">Cấp Phó Bản (chương)</label>
+          <select id="selPhoBan"></select>
+          <div class="sub" id="subPhoBan"></div>
+        </div>
+        <div class="field">
+          <label for="selThap">Tầng Tháp Ma Hồn</label>
+          <select id="selThap"></select>
+          <div class="sub" id="subThap"></div>
+        </div>
+        <div class="field">
+          <label for="selLucChien">Mốc Lực Chiến</label>
+          <select id="selLucChien"></select>
+          <div class="sub" id="subLucChien"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15 ngày -->
+    <section class="panel">
+      <h2>Xếp hạng 15 ngày <small>— Tháp Ma Hồn (top 1–10) &amp; Lôi Đài tranh bá (top 1–20)</small></h2>
+      <div class="bulk">
+        <button id="btnCopyDay1">Áp dụng Ngày 1 cho tất cả các ngày</button>
+        <button class="danger" id="btnClearDays">Xóa hạng 15 ngày</button>
+      </div>
+      <div class="table-wrap">
+        <table class="days">
+          <thead>
+            <tr class="group">
+              <th rowspan="2">Ngày</th>
+              <th colspan="3" class="sep">🗼 Tháp Ma Hồn</th>
+              <th colspan="3" class="sep">🥊 Lôi Đài</th>
+              <th rowspan="2" class="sep">Tổng ngày</th>
+            </tr>
+            <tr>
+              <th class="sep">Nhóm</th><th>Top</th><th>Xu</th>
+              <th class="sep">Nhóm</th><th>Top</th><th>Xu</th>
+            </tr>
+          </thead>
+          <tbody id="daysBody"></tbody>
+          <tfoot>
+            <tr>
+              <td>Tổng</td>
+              <td class="sep" colspan="2"></td><td class="xu" id="sumThapDaily">0</td>
+              <td class="sep" colspan="2"></td><td class="xu" id="sumLoi">0</td>
+              <td class="sep total" id="sumDaily2">0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="hint">Để trống ô Top (hoặc nhập ngoài top thưởng) = 0 xu. Tháp Ma Hồn: top 1, 2, 3, 4–10. Lôi Đài: top 1, 2, 3, 4–10, 11–20.</p>
+    </section>
+
+    <!-- Bảng tham chiếu -->
+    <section class="panel">
+      <details class="ref">
+        <summary>📋 Xem bảng quà tham chiếu</summary>
+        <div class="ref-grid" id="refTables"></div>
+      </details>
+    </section>
+  </div>
+
+  <div class="toast" id="toast">Đã lưu!</div>
+
+  <script src="js/data.js"></script>
+  <script src="js/cmtg.js"></script>
+</body>
+</html>
