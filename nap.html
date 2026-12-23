@@ -2,74 +2,71 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tính Nạp</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tính nạp · OMG3Q Tools</title>
+  <link rel="icon" href="assets/crest.svg">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <script src="js/ui.js" defer></script>
+  <script src="js/nap-data.js" defer></script>
+  <script src="js/nap.js?v=2" defer></script>
 </head>
-<body>
-  <div class="container">
-    <header class="top">
-      <h1>💰 Tính Nạp</h1>
-      <a class="back" href="index.html">← Trang chủ</a>
-    </header>
-
-    <!-- Tổng kết -->
-    <section class="panel summary">
-      <div class="stats" id="summaryStats"></div>
-      <div class="actions">
-        <label class="inline">Loại lễ:
-          <select id="selDouble" data-path="doubleLe" data-kind="bool" data-rebuild="1">
-            <option value="0">Lễ đơn</option>
-            <option value="1">Lễ đôi</option>
-          </select>
-        </label>
-        <button class="primary" id="btnSave">💾 Lưu</button>
-        <button id="btnEdit" data-action="toggle-edit">✏️ Sửa bảng dữ liệu</button>
-        <button class="danger" id="btnReset">↺ Đặt lại mặc định</button>
-        <span class="save-state" id="saveState"></span>
+<body class="nap">
+  <header id="header"></header>
+  <main>
+    <div class="title-row">
+      <h1>Tính nạp</h1>
+      <div id="actions"></div>
+    </div>
+    <section class="score amber" aria-label="Tổng kết nạp">
+      <img src="assets/ingot.svg" alt="">
+      <div id="summaryStats"></div>
+    </section>
+    <div class="row mode">
+      <div id="selDouble" class="switch" aria-label="Loại lễ" role="group">
+        <button data-mode="0">Lễ đơn</button><button data-mode="1">Lễ đôi</button>
       </div>
-      <div class="warns" id="warns"></div>
+      <button class="edit-only" data-action="toggle-edit">Xong sửa bảng</button>
+      <button id="need" data-go="gifts"></button>
+    </div>
+    <div id="warns" role="status"></div>
+    <nav class="tabs" aria-label="Tính nạp">
+      <button data-tab="packages" aria-controls="packages" aria-pressed="true"><i data-icon="coins"></i>Gói nạp</button>
+      <button data-tab="gifts" aria-controls="gifts" aria-pressed="false"><i data-icon="gift"></i>Quà lễ</button>
+      <button data-tab="shop" aria-controls="shop" aria-pressed="false"><i data-icon="shop"></i>Tiệm</button>
+      <button data-tab="refund" aria-controls="refund" aria-pressed="false"><i data-icon="return"></i>Hoàn trả</button>
+      <button data-tab="aggregate" aria-controls="aggregate" aria-pressed="false"><i data-icon="box"></i>Tổng quà</button>
+    </nav>
+    <section class="panel" id="packages">
+      <h2>Gói nạp</h2>
+      <p class="hint">Chọn số lần nạp cho từng lễ. Mỗi gói có giới hạn riêng cho mỗi lễ.</p>
+      <div class="table-wrap"><table id="tblPackages"></table></div>
+      <button class="edit-only" data-action="add" data-list="packages">+ Thêm gói nạp</button>
     </section>
-
-    <!-- 1. Gói nạp -->
-    <section class="panel">
-      <h2>1. Gói nạp <small>— mỗi gói tối đa 10 lần / 1 lễ. Nạp nhận NB + Vật phẩm lễ</small></h2>
-      <div class="table-wrap"><table class="grid" id="tblPackages"></table></div>
-      <div class="edit-only actions"><button data-action="add" data-list="packages">+ Thêm gói nạp</button></div>
+    <section class="panel" id="gifts" hidden>
+      <h2>Đổi quà lễ</h2>
+      <p class="hint">Chọn quà muốn đổi bằng vật phẩm lễ. Lễ đôi cộng dồn 6 ngày và cho phép nhận mỗi quà 1–2 lần.</p>
+      <div class="table-wrap"><table id="tblLe"></table></div>
+      <button class="edit-only" data-action="add" data-list="le">+ Thêm quà lễ</button>
     </section>
-
-    <!-- 2. Đổi quà Lễ -->
-    <section class="panel">
-      <h2>2. Đổi quà Lễ <small>— đổi bằng Vật phẩm lễ (6 ngày, cộng dồn cả 2 lễ). Tick để đổi. Lễ đơn: SL nhận = 1. Lễ đôi: chỉnh SL nhận 1–2 (mặc định 1)</small></h2>
-      <div class="table-wrap"><table class="grid" id="tblLe"></table></div>
-      <div class="edit-only actions"><button data-action="add" data-list="le">+ Thêm quà lễ</button></div>
+    <section class="panel" id="shop" hidden>
+      <h2>Tiệm thần bí</h2>
+      <p class="hint">1 NB = 1 điểm. Cộng dồn NB cả hai lễ để mở mốc và tính điểm đổi quà.</p>
+      <div class="table-wrap"><table id="tblShop"></table></div>
+      <button class="edit-only" data-action="add" data-list="shop">+ Thêm vật phẩm</button>
     </section>
-
-    <!-- 3. Tiệm thần bí -->
-    <section class="panel">
-      <h2>3. Tiệm thần bí <small>— 1 NB = 1 điểm, cộng dồn NB cả 2 lễ (6 ngày). Cần đạt mốc NB tích lũy mới được đổi</small></h2>
-      <div class="table-wrap"><table class="grid" id="tblShop"></table></div>
-      <div class="edit-only actions"><button data-action="add" data-list="shop">+ Thêm vật phẩm</button></div>
-    </section>
-
-    <!-- 4. Hoàn trả nạp -->
-    <section class="panel">
-      <h2>4. Hoàn trả nạp <small>— 3 ngày đầu, chỉ tính NB nạp ở Lễ 1 (không cộng dồn Lễ 2). Đạt mốc nào nhận quà mốc đó, mỗi mốc chọn 1 quà</small></h2>
+    <section class="panel" id="refund" hidden>
+      <h2>Hoàn trả nạp</h2>
+      <p class="hint">Chỉ tính NB nạp trong 3 ngày của Lễ 1. Mỗi mốc đạt được chọn một phần quà.</p>
       <div id="refundList"></div>
-      <div class="edit-only actions"><button data-action="add" data-list="refund">+ Thêm mốc hoàn trả</button></div>
-      <p class="hint edit-only">Mỗi dòng 1 quà, dạng: <code>Tên quà x Số lượng</code></p>
+      <button class="edit-only" data-action="add" data-list="refund">+ Thêm mốc hoàn trả</button>
+      <p class="hint edit-only">Mỗi dòng một quà theo mẫu “Tên quà x Số lượng”.</p>
     </section>
-
-    <!-- 5. Tổng quà -->
-    <section class="panel">
-      <h2>5. Tổng quà nhận được</h2>
-      <div class="table-wrap"><table class="grid" id="tblAgg"></table></div>
+    <section class="panel" id="aggregate" hidden>
+      <h2>Tổng quà dự kiến</h2>
+      <p class="hint" id="aggregateNote"></p>
+      <div class="table-wrap"><table id="tblAgg"></table></div>
     </section>
-  </div>
-
-  <div class="toast" id="toast">Đã lưu!</div>
-
-  <script src="js/nap-data.js"></script>
-  <script src="js/nap.js"></script>
+  </main>
+  <div id="toast" role="status"></div>
 </body>
 </html>

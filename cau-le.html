@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Câu lễ · OMG3Q Tools</title>
+  <link rel="icon" href="assets/crest.svg">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/cau-le.css">
+  <script src="js/ui.js" defer></script>
+  <script src="js/cau-le.js" defer></script>
+</head>
+<body class="cau-le">
+  <header id="header"></header>
+  <main>
+    <div class="title-row">
+      <h1>Câu lễ</h1>
+      <button id="openEditor">Nhập câu lễ</button>
+    </div>
+    <div class="event">
+      <img src="assets/letter.svg" alt="">
+      <div>
+        <h2 id="eventName">Đang tải câu lễ…</h2>
+        <p id="eventInfo">Chạm Copy, rồi dán vào game.</p>
+      </div>
+      <button hidden id="backToList">Về danh sách chung</button>
+    </div>
+    <div id="loadError" hidden role="alert">
+      <p>Không tải được danh sách chung. Bạn có thể thử lại hoặc nhập danh sách riêng.</p>
+      <button id="retry">Thử lại</button>
+    </div>
+    <section id="wishes" aria-label="Danh sách câu lễ" hidden>
+      <div class="copy-toolbar">
+        <div class="row">
+          <b id="copiedCount" aria-live="polite"></b>
+          <label><input type="checkbox" id="hideCopied"> Ẩn đã copy</label>
+          <button id="clearProgress" title="Xóa dấu đã copy trên máy này">Đặt lại</button>
+        </div>
+        <div class="track done"><div id="copyProgress"></div></div>
+      </div>
+      <ul id="wishList"></ul>
+      <p hidden id="complete">Bạn đã copy hết danh sách. Bỏ chọn “Ẩn đã copy” để xem lại.</p>
+    </section>
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <div class="row">
+        <h2 id="editorTitle">Nhập câu lễ</h2>
+        <button id="closeEditor" aria-label="Đóng"><i data-icon="close"></i></button>
+      </div>
+      <label for="newName">Tên lễ</label>
+      <input id="newName" maxlength="80" placeholder="Ví dụ Giáng Sinh">
+      <label for="rawWishes">Dán 50 hoặc 100 câu</label>
+      <textarea id="rawWishes" rows="6" spellcheck="false" placeholder="1. Giáng Sinh an lành niềm vui lan tỏa&#10;2. Chuông ngân vang vọng đón mùa Noel"></textarea>
+      <div class="row">
+        <span id="parseStatus" role="status"></span>
+        <button id="previewList" class="primary" disabled>Xem thử</button>
+      </div>
+      <p>Xem thử chỉ thay đổi danh sách trên máy bạn.</p>
+      <details>
+        <summary>Cập nhật cho mọi người trên GitHub</summary>
+        <p>Chỉ tài khoản có quyền ghi vào kho mới đăng được. Sao chép nội dung, mở tệp và thay toàn bộ văn bản bằng phần vừa chép. Chọn <b>Commit changes</b> trên nhánh <b>main</b>.</p>
+        <button id="copyFile" disabled>1. Copy nội dung tệp</button>
+        <a class="edit-link" href="https://github.com/OMG-Demo/omg3q_tinhtoan/edit/main/cau-le.txt" target="_blank" rel="noopener">2. Mở tệp trên GitHub ↗</a>
+        <p id="fileStatus" role="status"></p>
+      </details>
+    </dialog>
+    <dialog id="manual" aria-labelledby="manualTitle">
+      <h2 id="manualTitle">Sao chép thủ công</h2>
+      <p>Trình duyệt chưa cho phép copy tự động. Nhấn giữ phần đã chọn và chọn Sao chép.</p>
+      <textarea readonly id="manualText" rows="4" aria-label="Nội dung cần sao chép"></textarea>
+      <div class="row"><button id="cancelManual">Hủy</button><button id="doneManual" class="primary">Đã sao chép</button></div>
+    </dialog>
+  </main>
+  <div id="toast" role="status"></div>
+</body>
+</html>

@@ -25,36 +25,57 @@
     return d;
   }
 
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
-      const saved = JSON.parse(raw);
-      const s = Object.assign(defaultState(), saved);
-      s.version = saved.version;
-      // Bản lưu cũ chưa có gói nạp -> lấy bảng gói mặc định
-      if (!s.packages || !s.packages.length) s.packages = clone(NAP_DATA.packages);
-      // Bảng mặc định đã đổi -> cập nhật Tiệm thần bí, giữ SL đã chọn của món trùng
-      if (s.version !== NAP_DATA.version) {
-        const old = s.shop || [];
-        s.shop = clone(NAP_DATA.shop).map((r) => {
-          const o = old.find((x) => x.name === r.name && num(x.amount) === num(r.amount));
-          if (o) r.qty = o.qty;
-          return r;
-        });
-        delete s.leItemName;
-        s.version = NAP_DATA.version;
-      }
-      return s;
-    } catch (e) {
-      return defaultState();
-    }
+  const numeric = n => (typeof n === "number" || typeof n === "string") && Number.isFinite(Number(n)) && +n >= 0;
+  function valid(s) {
+    const list = (key, fields, extra) => Array.isArray(s[key]) && s[key].every(r => r &&
+      (key === "refund" || typeof r.name === "string") && fields.every(f => numeric(r[f])) && extra(r));
+    return !!s && typeof s.doubleLe === "boolean"
+      && list("packages", ["price","nb","item","max","q1","q2"], () => true)
+      && list("le", ["amount","cost","sale"], r => typeof r.pick === "boolean" && numeric(r.cnt ?? 1))
+      && list("shop", ["amount","req","cost","max","qty"], r => typeof (r.note ?? "") === "string")
+      && list("refund", ["req","choice"], r => Array.isArray(r.options) &&
+        r.options.every(o => Array.isArray(o) && typeof o[0] === "string" && numeric(o[1])));
   }
 
-  let state = loadState();
-  let savedJson = localStorage.getItem(STORAGE_KEY);
-  let baselineJson = savedJson || JSON.stringify(defaultState());
+  function loadState(saved) {
+    if (!saved) return defaultState();
+    const s = { ...defaultState(), ...saved };
+    if (saved.version !== NAP_DATA.version) {
+      if (!s.packages?.length) s.packages = clone(NAP_DATA.packages);
+      const old = Array.isArray(s.shop) ? s.shop : [];
+      s.shop = clone(NAP_DATA.shop).map(r => {
+        const o = old.find(x => x?.name === r.name && num(x.amount) === num(r.amount));
+        if (o) r.qty = o.qty;
+        return r;
+      });
+      s.version = NAP_DATA.version;
+    }
+    return valid(s) ? s : defaultState();
+  }
+
+  const saved = UI.read(STORAGE_KEY);
+  const baseline = loadState(saved);
+  if (UI.page === "home") {
+    const c = calc(baseline);
+    $("homeNap").innerHTML = `<div class="row"><span>${saved ? "Đã lưu" : "Mặc định"}</span><b>${c.dbl ? "Lễ đôi" : "Lễ đơn"}</b></div>
+      <div class="value"><strong>${fmt(c.money)} đ</strong></div>
+      <div class="track"><div style="width:${100*c.refundReached/(baseline.refund.length || 1)}%"></div></div>
+      <small>${fmt(c.nbTotal)} NB · ${c.refundReached}/${baseline.refund.length} mốc hoàn trả</small>`;
+    return;
+  }
+  const draft = UI.read(STORAGE_KEY + "_draft");
+  let state = valid(draft) ? draft : clone(baseline);
   let editing = false;
+  const updateSaveState = UI.workspace({
+    key: STORAGE_KEY, get: () => state, baseline, saved: !!saved, valid,
+    restore(data) { state = data; editing = false; buildAll(); },
+    rows(s = state) {
+      const c = calc(s);
+      return [["Tổng", fmt(c.money) + " đ"], ["NB", fmt(c.nbTotal)], ["Vật phẩm lễ", fmt(c.item)],
+        [c.dbl ? "Lễ đôi" : "Lễ đơn", fmt(c.nb1) + " NB Lễ 1"], ["Cần đổi quà", fmt(c.leNeed)],
+        ["Điểm tiệm còn lại", fmt(c.shopRemain)], ["Hoàn trả", c.refundReached + "/" + s.refund.length + " mốc"]];
+    }
+  });
 
   function setPath(obj, path, v) {
     const keys = path.split(".");
@@ -65,7 +86,7 @@
 
   // ---------- Tính toán ----------
 
-  function calc() {
+  function calc(state) {
     const dbl = !!state.doubleLe;
     let money = 0, nb1 = 0, nb2 = 0, item = 0;
     const pk = state.packages.map((p) => {
@@ -84,7 +105,7 @@
     });
     const nbTotal = nb1 + nb2;
 
-    // Mỗi lễ đổi 1 lần: tick -> SL = số lễ
+    // Lễ đôi cho phép chọn số lần nhận riêng cho từng quà.
     let leNeed = 0;
     const le = state.le.map((r) => {
       const hasSale = r.sale !== "" && r.sale != null;
@@ -150,40 +171,47 @@
       const kind = opts.text ? "" : ' data-kind="num"';
       const cls = opts.text ? "w-name" : "w-num";
       const extra = opts.attrs || "";
-      return `<input type="${type}" class="${cls}" data-path="${path}"${kind} value="${esc(value)}" ${extra}>`;
+      return `<input type="${type}" ${opts.text ? "" : 'min="0"'} class="${cls}" data-path="${path}"${kind} value="${esc(value)}" ${extra}>`;
     }
     return opts.text ? esc(value) : fmt(value);
   }
 
   function delBtn(list, i) {
-    return editing ? `<td><button class="mini danger" data-action="del" data-list="${list}" data-i="${i}" title="Xóa">✕</button></td>` : "";
+    return editing ? `<td><button class="mini danger" data-action="del" data-list="${list}" data-i="${i}" title="Xóa">Xóa</button></td>` : "";
+  }
+
+  function stepper(path, v, max, min = 0) {
+    return `<div class="stepper">
+      <button data-step="-1" aria-label="Giảm">−</button>
+      <input type="number" inputmode="numeric" min="${min}" max="${num(max) || ""}" data-path="${path}" data-kind="num" value="${esc(v)}">
+      <button data-step="1" aria-label="Tăng">+</button>
+    </div>`;
   }
 
   function buildPackages() {
     const dbl = state.doubleLe;
-    const delTh = editing ? "<th></th>" : "";
-    let h = `<thead><tr>
-      <th class="left">Gói</th><th>Giá (VNĐ)</th><th>NB</th><th>${LE_LABEL}</th><th>Tối đa/lễ</th>
+    let h = `<thead><tr><th class="left">Gói nạp</th>${editing ? "<th>Giá (đ)</th>" : ""}
+      <th>NB</th><th>Vật phẩm lễ</th><th>Tối đa/lễ</th>
       <th class="hl">SL Lễ 1</th>${dbl ? '<th class="hl">SL Lễ 2</th>' : ""}
-      <th>Thành tiền</th><th>NB nhận</th><th>${LE_LABEL} nhận</th>${delTh}</tr></thead><tbody>`;
+      <th>Thành tiền</th><th>NB nhận</th><th>Vật phẩm nhận</th>${editing ? "<th></th>" : ""}</tr></thead><tbody>`;
     if (!state.packages.length) {
-      h += `<tr><td colspan="${10 + (dbl ? 1 : 0) + (editing ? 1 : 0)}" class="empty">Chưa có gói nạp nào — bấm <b>✏️ Sửa bảng dữ liệu</b> → <b>+ Thêm gói nạp</b> để nhập giá, NB và ${LE_LABEL} của từng gói.</td></tr>`;
+      h += `<tr><td colspan="11" class="empty">Chưa có gói nạp. Chọn Tùy chọn → Sửa bảng dữ liệu → Thêm gói nạp.</td></tr>`;
     }
-    state.packages.forEach((p, i) => {
-      const mx = num(p.max) || 10;
+    state.packages.forEach((p,i) => {
+      const key = `packages.${i}.`;
       h += `<tr>
-        <td class="left">${field(`packages.${i}.name`, p.name, { text: true })}</td>
-        <td>${field(`packages.${i}.price`, p.price)}</td>
-        <td>${field(`packages.${i}.nb`, p.nb)}</td>
-        <td>${field(`packages.${i}.item`, p.item)}</td>
-        <td>${field(`packages.${i}.max`, p.max)}</td>
-        <td class="hl"><input type="number" class="w-qty" min="0" max="${mx}" data-path="packages.${i}.q1" data-kind="num" value="${esc(p.q1)}"></td>
-        ${dbl ? `<td class="hl"><input type="number" class="w-qty" min="0" max="${mx}" data-path="packages.${i}.q2" data-kind="num" value="${esc(p.q2)}"></td>` : ""}
+        <td class="left">${field(key+"name",p.name,{text:true})}${editing ? "" : `<small>${fmt(p.price)} đ</small>`}</td>
+        ${editing ? `<td>${field(key+"price",p.price)}</td>` : ""}
+        <td>${field(key+"nb",p.nb)}</td>
+        <td>${field(key+"item",p.item)}</td>
+        <td>${field(key+"max",p.max)}</td>
+        <td class="hl">${stepper(key+"q1",p.q1,p.max)}</td>
+        ${dbl ? `<td class="hl">${stepper(key+"q2",p.q2,p.max)}</td>` : ""}
         <td id="pkMoney${i}"></td><td id="pkNb${i}"></td><td id="pkItem${i}"></td>
-        ${delBtn("packages", i)}</tr>`;
+        ${delBtn("packages",i)}</tr>`;
     });
-    h += `</tbody><tfoot><tr><td class="left" colspan="${dbl ? 7 : 6}">Tổng</td>
-      <td id="pkMoneyT"></td><td id="pkNbT"></td><td id="pkItemT"></td>${delTh ? "<td></td>" : ""}</tr></tfoot>`;
+    h += `</tbody><tfoot><tr><td class="left" colspan="${5 + Number(dbl) + Number(editing)}">Tổng</td>
+      <td id="pkMoneyT" data-label="Thành tiền"></td><td id="pkNbT" data-label="NB nhận"></td><td id="pkItemT" data-label="Vật phẩm nhận"></td>${editing ? "<td></td>" : ""}</tr></tfoot>`;
     $("tblPackages").innerHTML = h;
   }
 
@@ -195,11 +223,11 @@
         <td class="left">${field(`le.${i}.name`, r.name, { text: true })}</td>
         <td>${field(`le.${i}.amount`, r.amount)}</td>
         <td>${field(`le.${i}.cost`, r.cost)}</td>
-        <td><input type="number" class="w-num" min="0" placeholder="không giảm" data-path="le.${i}.sale" data-kind="num" value="${esc(r.sale)}"></td>
+        <td><input type="number" class="w-num" min="0" placeholder="—" data-path="le.${i}.sale" data-kind="num" value="${esc(r.sale)}"></td>
         <td class="xu" id="lePrice${i}"></td>
         <td class="hl"><input type="checkbox" data-path="le.${i}.pick" ${r.pick ? "checked" : ""}></td>
         <td id="leCnt${i}">${state.doubleLe
-          ? `<input type="number" class="w-qty" min="1" max="2" data-path="le.${i}.cnt" data-kind="num" value="${esc(r.cnt ?? 1)}">`
+          ? stepper(`le.${i}.cnt`, r.cnt ?? 1, 2, 1)
           : ""}</td><td id="leTot${i}"></td>
         ${delBtn("le", i)}</tr>`;
     });
@@ -218,14 +246,14 @@
     state.shop.forEach((r, i) => {
       const note = editing
         ? `<div>${field(`shop.${i}.note`, r.note, { text: true, attrs: 'placeholder="Ghi chú"' })}</div>`
-        : r.note ? `<div class="note">⚠ ${esc(r.note)}</div>` : "";
+        : r.note ? `<div class="note">${esc(r.note)}</div>` : "";
       h += `<tr>
         <td class="left">${field(`shop.${i}.name`, r.name, { text: true })}${note}</td>
         <td>${field(`shop.${i}.amount`, r.amount)}</td>
         <td>${field(`shop.${i}.req`, r.req)}</td>
         <td>${field(`shop.${i}.cost`, r.cost)}</td>
         <td>${field(`shop.${i}.max`, r.max)}</td>
-        <td class="hl"><input type="number" class="w-qty" min="0" max="${num(r.max) || ""}" data-path="shop.${i}.qty" data-kind="num" value="${esc(r.qty)}"></td>
+        <td class="hl">${stepper(`shop.${i}.qty`, r.qty, r.max)}</td>
         <td id="shPts${i}"></td><td id="shSt${i}"></td>
         ${delBtn("shop", i)}</tr>`;
     });
@@ -246,9 +274,9 @@
         h += `<div class="tier" id="rf${i}">
           <div class="tier-head">
             <span>Nạp tích lũy đạt ${field(`refund.${i}.req`, t.req)} NB</span>
-            <button class="mini danger" data-action="del" data-list="refund" data-i="${i}">✕ Xóa mốc</button>
+            <button class="mini danger" data-action="del" data-list="refund" data-i="${i}">Xóa mốc</button>
           </div>
-          <textarea rows="5" data-opts="${i}">${esc(text)}</textarea>
+          <textarea aria-label="Danh sách quà" rows="5" data-opts="${i}">${esc(text)}</textarea>
         </div>`;
       } else {
         const chips = t.options.map((o, j) => `
@@ -256,7 +284,7 @@
           <span>${esc(o[0])} <b>×${fmt(o[1])}</b></span></label>`).join("");
         h += `<div class="tier" id="rf${i}">
           <div class="tier-head"><span>Nạp tích lũy đạt <b>${fmt(t.req)}</b> NB</span><span class="tier-st" id="rfSt${i}"></span></div>
-          <div class="chips">${chips}</div>
+          <div class="track" id="rfTrack${i}"><div></div></div><div class="chips">${chips}</div>
         </div>`;
       }
     });
@@ -266,12 +294,27 @@
 
   function buildAll() {
     document.body.classList.toggle("editing", editing);
-    $("btnEdit").textContent = editing ? "✓ Xong sửa bảng" : "✏️ Sửa bảng dữ liệu";
-    $("selDouble").value = state.doubleLe ? "1" : "0";
+    $("btnEdit").textContent = editing ? "✓ Xong sửa bảng" : "Sửa bảng dữ liệu";
+    document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", Boolean(+b.dataset.mode) === state.doubleLe));
     buildPackages();
     buildLe();
     buildShop();
     buildRefund();
+    document.querySelectorAll("#refundList input[type=number]").forEach(el => el.setAttribute("aria-label","Mốc NB"));
+    document.querySelectorAll("table:not(#tblAgg)").forEach(table => {
+      const headers = table.tHead.rows[0].cells;
+      for (const row of table.tBodies[0].rows) {
+        const name = row.cells[0].querySelector("input")?.value || row.cells[0].firstChild?.textContent;
+        for (const cell of row.cells) {
+          const label = headers[cell.cellIndex].textContent;
+          cell.dataset.label = label;
+          cell.querySelectorAll("input,button").forEach(el => {
+            const prefix = el.getAttribute("aria-label") || el.placeholder || "";
+            el.setAttribute("aria-label", [prefix, label, name].filter(Boolean).join(" "));
+          });
+        }
+      }
+    });
     update();
   }
 
@@ -285,10 +328,11 @@
   }
 
   function update() {
-    const c = calc();
+    const c = calc(state);
 
     // Gói nạp
     c.pk.forEach((x, i) => {
+      $("pkMoney" + i).closest("tr").classList.toggle("chosen", !!(x.nb || x.money || x.item));
       setText("pkMoney" + i, fmt(x.money) + "đ");
       setText("pkNb" + i, fmt(x.nb));
       setText("pkItem" + i, fmt(x.item));
@@ -314,7 +358,7 @@
       setText("shPts" + i, fmt(x.pts));
       let st, cls;
       if (x.over) { st = `Vượt tối đa ${fmt(r.max)}`; cls = "bad"; }
-      else if (x.locked) { st = `🔒 Thiếu ${fmt(num(r.req) - c.nbTotal)} NB tích lũy`; cls = x.qty > 0 ? "bad" : "muted"; }
+      else if (x.locked) { st = `Thiếu ${fmt(num(r.req) - c.nbTotal)} NB tích lũy`; cls = x.qty > 0 ? "bad" : "muted"; }
       else { st = "✓ Đã mở"; cls = "good"; }
       setText("shSt" + i, st, cls);
     });
@@ -327,6 +371,11 @@
     c.refund.forEach((x, i) => {
       const box = $("rf" + i);
       if (box) box.classList.toggle("reached", x.reached);
+      const track = $("rfTrack" + i);
+      if (track) {
+        track.firstElementChild.style.width = Math.min(100, c.refundNb * 100 / (num(state.refund[i].req) || Infinity)) + "%";
+        track.classList.toggle("done", x.reached);
+      }
       setText("rfSt" + i, x.reached ? "✓ Đạt" : `Thiếu ${fmt(x.missing)} NB`, x.reached ? "tier-st good" : "tier-st bad");
     });
 
@@ -345,20 +394,28 @@
         ? rows.map(([n, a]) => `<tr><td class="left">${esc(n)}</td><td class="xu">${fmt(a.q)}</td><td class="left muted">${[...a.src].join(", ")}</td></tr>`).join("")
         : `<tr><td colspan="3" class="empty">Chưa có quà nào.</td></tr>`) +
       (pending
-        ? `<tr class="pending-head"><td colspan="3" class="left">⏳ Quà hoàn trả đã chọn nhưng chưa đạt mốc (chưa tính vào tổng)</td></tr>` + pending
+        ? `<tr class="pending-head"><td colspan="3" class="left">Quà hoàn trả đã chọn nhưng chưa đạt mốc (chưa tính vào tổng)</td></tr>` + pending
         : "") +
       "</tbody>";
 
-    // Tổng kết
-    const stat = (k, v, cls = "") => `<div class="stat ${cls}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const stat = (label, value, extra = "") => `<div><span>${label}</span><strong>${value}</strong>${extra ? `<small>${extra}</small>` : ""}</div>`;
     $("summaryStats").innerHTML =
-      stat("Tổng tiền nạp", fmt(c.money) + "đ", "gold") +
-      stat(c.dbl ? "NB Lễ 1" : "NB nạp", fmt(c.nb1)) +
-      (c.dbl ? stat("NB Lễ 2", fmt(c.nb2)) + stat("Tổng NB (2 lễ)", fmt(c.nbTotal)) : "") +
-      stat(`${LE_LABEL}: ${c.leRemain >= 0 ? "dư" : "thiếu"}`, fmt(Math.abs(c.leRemain)), c.leRemain >= 0 ? "ok" : "bad") +
-      stat(`Điểm tiệm: ${c.shopRemain >= 0 ? "dư" : "thiếu"}`, fmt(Math.abs(c.shopRemain)), c.shopRemain >= 0 ? "ok" : "bad") +
-      stat("Hoàn trả nạp (Lễ 1)", `${c.refundReached}/${state.refund.length} mốc`);
-
+      stat("Tổng tiền nạp", fmt(c.money) + " đ") +
+      stat("Tổng NB", fmt(c.nbTotal), c.dbl ? `Lễ 1 · ${fmt(c.nb1)} / Lễ 2 · ${fmt(c.nb2)}` : "") +
+      stat(LE_LABEL, fmt(c.item)) +
+      stat(c.shopRemain < 0 ? "Điểm tiệm thiếu" : "Điểm tiệm dư", fmt(Math.abs(c.shopRemain))) +
+      stat("Hoàn trả Lễ 1", `${c.refundReached}/${state.refund.length} mốc`);
+    $("summaryStats").children[3].querySelector("strong").classList.toggle("bad", c.shopRemain < 0);
+    $("need").textContent = `${c.le.filter(x => x.count).length} quà đã chọn · ${c.leRemain < 0 ? "Thiếu" : "Dư"} ${fmt(Math.abs(c.leRemain))} vật phẩm lễ →`;
+    $("need").className = c.leRemain < 0 ? "bad" : "good";
+    $("aggregateNote").textContent = (c.leRemain < 0 || c.shopRemain < 0 || c.shopOver || c.shopLocked)
+      ? "Tạm tính theo lựa chọn, gồm cả quà chưa đủ điều kiện đổi tại Quà lễ hoặc Tiệm."
+      : "Gộp các vật phẩm trùng tên từ quà lễ, tiệm và các mốc hoàn trả đã đạt.";
+    document.querySelectorAll(".stepper").forEach(group => {
+      const el = group.querySelector("input");
+      group.firstElementChild.disabled = +el.value <= +el.min;
+      group.lastElementChild.disabled = !!el.max && +el.value >= +el.max;
+    });
     const warns = [];
     if (c.pkOver) warns.push(`${c.pkOver} gói nạp vượt quá số lần tối đa / lễ (chỉ tính tối đa).`);
     if (c.shopOver) warns.push(`${c.shopOver} vật phẩm tiệm thần bí vượt số lần đổi tối đa.`);
@@ -367,40 +424,6 @@
 
     updateSaveState();
   }
-
-  // ---------- Lưu ----------
-
-  function isDirty() { return JSON.stringify(state) !== baselineJson; }
-
-  function updateSaveState() {
-    const dirty = isDirty();
-    const el = $("saveState");
-    $("btnSave").classList.toggle("dirty", dirty);
-    el.classList.toggle("dirty", dirty);
-    el.textContent = dirty ? "● Có thay đổi chưa lưu" : savedJson ? "✓ Đã lưu trên máy này" : "Chưa lưu lần nào";
-  }
-
-  function save() {
-    savedJson = JSON.stringify(state);
-    baselineJson = savedJson;
-    try {
-      localStorage.setItem(STORAGE_KEY, savedJson);
-      toast("Đã lưu!");
-    } catch (e) {
-      toast("Không lưu được (trình duyệt chặn bộ nhớ)");
-    }
-    updateSaveState();
-  }
-
-  function toast(msg) {
-    const t = $("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => t.classList.remove("show"), 1600);
-  }
-
-  // ---------- Sự kiện ----------
 
   function parseOptions(text) {
     return text.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
@@ -423,22 +446,39 @@
     if (el.type === "radio" && !el.checked) return;
     let v;
     if (el.type === "checkbox") v = el.checked;
-    else if (el.dataset.kind === "bool") v = el.value === "1";
-    else if (el.dataset.kind === "num") v = el.value === "" ? "" : num(el.value);
+    else if (el.dataset.kind === "num") v = el.value === "" ? "" : Math.max(0, Math.trunc(num(el.value)));
     else v = el.value;
     setPath(state, path, v);
-    // Đổi tên vật phẩm lễ: chỉ dựng lại khi rời ô (change) để không mất con trỏ
-    if (el.dataset.rebuild && (e.type === "change" || el.tagName === "SELECT")) buildAll();
-    else update();
+    if (path.endsWith(".max")) {
+      el.closest("tr").querySelectorAll(".stepper input").forEach(q => q.max = v || "");
+    }
+    update();
   }
 
   document.addEventListener("input", onField);
-  document.addEventListener("change", (e) => {
-    // input đã xử lý giá trị; change chỉ cần cho các ô cần dựng lại
-    if (e.target.dataset.rebuild) onField(e);
+  document.addEventListener("change", e => {
+    const el = e.target;
+    if (el.dataset.kind === "num" && el.type === "number" && el.value !== "") {
+      el.value = Math.max(+el.min, Math.trunc(num(el.value)));
+      if (el.dataset.path.endsWith(".cnt")) el.value = Math.min(+el.value, 2);
+      onField(e);
+    }
   });
 
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", e => {
+    const mode = e.target.closest("[data-mode]");
+    if (mode) {
+      state.doubleLe = mode.dataset.mode === "1";
+      buildAll();
+      return;
+    }
+    const step = e.target.closest("[data-step]");
+    if (step) {
+      const el = step.parentElement.querySelector("input");
+      el.value = Math.max(+el.min, Math.min(+el.max || Infinity, +el.value + Number(step.dataset.step)));
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      return;
+    }
     const btn = e.target.closest("[data-action]");
     if (!btn) return;
     const act = btn.dataset.action;
@@ -455,18 +495,10 @@
     }
   });
 
-  $("btnSave").addEventListener("click", save);
   $("btnReset").addEventListener("click", () => {
     if (!confirm("Đặt lại toàn bộ bảng dữ liệu và lựa chọn về mặc định? (Bấm Lưu sau đó để ghi đè dữ liệu đã lưu)")) return;
     state = defaultState();
     buildAll();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
-  });
-  window.addEventListener("beforeunload", (e) => {
-    if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
   });
 
   buildAll();

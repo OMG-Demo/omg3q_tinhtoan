@@ -1,0 +1,74 @@
+.cau-le main { max-width:820px }
+.cau-le .title-row { margin:24px 0 16px }
+.event {
+  display:flex; gap:14px; align-items:center; padding:12px 22px; border-radius:18px;
+  background:linear-gradient(110deg,#ff5a6726,transparent 76%),var(--surface);
+  border:1px solid #ff81904d; flex-wrap:wrap;
+}
+.event img { width:84px }
+.event div { flex:1; min-width:150px; overflow-wrap:anywhere }
+.event h2 { color:var(--gold); font-size:24px }
+.event p,.cau-le dialog p { color:var(--sub); margin-top:5px; font-size:13px }
+.copy-toolbar {
+  position:sticky; top:0; z-index:1; margin-top:10px; padding:10px 16px 14px;
+  border-radius:14px; background:var(--surface); border:1px solid var(--line);
+  box-shadow:0 8px 12px #09072115;
+}
+.copy-toolbar .row { gap:8px; flex-wrap:wrap }
+.copy-toolbar b { color:var(--good); margin-right:auto }
+.copy-toolbar label { cursor:pointer; min-height:42px }
+.copy-toolbar button { background:none; padding:6px 10px; font-size:12px }
+.copy-toolbar .track { margin-top:8px; height:5px }
+#wishList {
+  margin:10px 0 0; padding:0; list-style:none;
+  border:1px solid var(--line); border-radius:16px; overflow:hidden;
+  background:var(--surface);
+}
+#wishList li {
+  display:flex; gap:18px; align-items:center;
+  padding:10px 16px; line-height:1.55; font-size:16px; overflow-wrap:anywhere;
+}
+#wishList li+li { border-top:1px solid var(--line) }
+#wishList button {
+  flex:none; min-width:92px; min-height:46px; color:var(--accent);
+  border:1px solid #9868ff55; background:var(--tint); font-size:14px;
+  touch-action:manipulation; scroll-margin-top:100px;
+}
+#wishList button:hover { border-color:currentColor }
+#wishList button:active { transform:scale(.96) }
+#wishList .copied { color:var(--muted) }
+#wishList .copied button { background:#3bdba014; border-color:#37d99750; color:var(--good) }
+#complete,#loadError { margin:18px 0; color:var(--sub); text-align:center }
+#retry { margin-top:12px }
+#editor { width:min(94vw,540px) }
+#editor label { margin:14px 0 6px; font-weight:600 }
+#editor input,.cau-le textarea {
+  display:block; width:100%; font-size:16px; line-height:1.6; resize:vertical;
+}
+.cau-le textarea { margin-bottom:12px }
+#manualText { margin-top:12px }
+#editor details { margin-top:14px; padding-top:14px; border-top:1px solid var(--line) }
+#editor summary { color:var(--accent); cursor:pointer; font-weight:600 }
+#editor details p { margin:10px 0 }
+#editor .edit-link { color:var(--accent); display:inline-block; padding:10px; font-weight:600 }
+#editor .row { flex-wrap:wrap }
+#editor #fileStatus { color:var(--good) }
+@media (max-width:560px) {
+  .cau-le main { padding-inline:12px }
+  .cau-le .title-row { margin:16px 0 12px }
+  .event { padding:10px; gap:8px }
+  .event img { width:62px }
+  .event h2 { font-size:20px }
+  .event p { font-size:12px }
+  .copy-toolbar { padding:6px 10px 10px; font-size:12px }
+  .copy-toolbar .track { margin-top:5px }
+  .copy-toolbar label { gap:5px; font-size:12px }
+  .copy-toolbar button { padding-inline:7px; font-size:11px }
+  #wishList li { padding:9px 11px; gap:12px; font-size:15px }
+  #wishList button { min-width:76px; font-size:13px; padding:8px 6px }
+}
+@media (max-width:355px) {
+  .copy-toolbar .row { gap:4px }
+  .copy-toolbar b,.copy-toolbar label { font-size:11px }
+  #wishList li { font-size:14px; gap:10px }
+}

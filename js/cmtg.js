@@ -52,30 +52,54 @@
     };
   }
 
-  function loadState() {
-    const base = defaultState();
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return base;
-      const s = JSON.parse(raw);
-      const st = {
-        phoBan: Number(s.phoBan ?? base.phoBan),
-        thap: Number(s.thap ?? base.thap),
-        lucChien: Number(s.lucChien ?? base.lucChien),
-        days: base.days.map((d, i) => Object.assign({}, d, (s.days && s.days[i]) || {})),
-      };
-      return st;
-    } catch (e) {
-      return base;
-    }
+  function valid(s) {
+    const isMilestone = (list, n) => n === 0 || list.some(row => row[0] === n);
+    const rank = n => n === "" || (["number", "string"].includes(typeof n) && /^\d+$/.test(String(n)) && Number.isSafeInteger(+n));
+    return s && isMilestone(D.phoBan, s.phoBan) && isMilestone(D.thap, s.thap)
+      && isMilestone(D.lucChien, s.lucChien) && Array.isArray(s.days) && s.days.length === D.days
+      && s.days.every(d => d && typeof d.tg === "string" && typeof d.lg === "string" && Object.hasOwn(D.thapDaily.groups, d.tg) && Object.hasOwn(D.loiDai.groups, d.lg)
+        && rank(d.tr) && rank(d.lr) && (d.done == null || typeof d.done === "boolean"));
   }
 
-  let state = loadState();
-  let savedJson = localStorage.getItem(STORAGE_KEY);
-  // Mốc so sánh để biết có thay đổi chưa lưu (chưa lưu lần nào thì so với mặc định)
-  let baselineJson = savedJson || JSON.stringify(defaultState());
+  function calc(s) {
+    const pb = cumulative(D.phoBan, s.phoBan);
+    const th = cumulative(D.thap, s.thap);
+    const lc = cumulative(D.lucChien, s.lucChien, 0, 2);
+    const milestone = pb.xu + th.xu + lc.xu;
+    const days = s.days.map(d => ({
+      t: rankReward(D.thapDaily, d.tg, d.tr), l: rankReward(D.loiDai, d.lg, d.lr)
+    }));
+    const sumT = days.reduce((n,d) => n + d.t, 0);
+    const sumL = days.reduce((n,d) => n + d.l, 0);
+    const daily = sumT + sumL, total = milestone + daily;
+    return {pb, th, lc, milestone, days, sumT, sumL, daily, total, remain: D.target - total,
+      pct: Math.min(100, total * 100 / D.target)};
+  }
 
-  // ---------- Dựng giao diện ----------
+  const saved = UI.read(STORAGE_KEY);
+  const baseline = valid(saved) ? saved : defaultState();
+  if (UI.page === "home") {
+    const c = calc(baseline);
+    $("homeCmtg").innerHTML = `<div class="row"><span>${valid(saved) ? "Đã lưu" : "Mặc định"}</span><b>${percent(c.pct)}</b></div>
+      <div class="value"><strong>${fmt(c.total)}</strong> / ${fmt(D.target)} xu</div>
+      <div class="track ${c.remain <= 0 ? "done" : ""}"><div style="width:${c.pct}%"></div></div>
+      <small>${c.remain > 0 ? "Còn thiếu " + fmt(c.remain) + " xu" : "Đã đạt mục tiêu"}</small>`;
+    return;
+  }
+  const draft = UI.read(STORAGE_KEY + "_draft");
+  let state = valid(draft) ? draft : structuredClone(baseline);
+  const updateSaveState = UI.workspace({
+    key: STORAGE_KEY, get: () => state, baseline, saved: valid(saved), valid,
+    restore(data) { state = data; syncInputsFromState(); render(); },
+    rows(s = state) {
+      const c = calc(s);
+      return [["Tổng", fmt(c.total) + " xu"], [c.remain > 0 ? "Thiếu" : "Dư", fmt(Math.abs(c.remain)) + " xu"],
+        ["Tiến độ", percent(c.pct)], ["Phó Bản", fmt(c.pb.xu)], ["Tháp Ma Hồn", fmt(c.th.xu)],
+        ["Lực Chiến", fmt(c.lc.xu)], ["Xếp hạng 15 ngày", fmt(c.daily)]];
+    }
+  });
+
+  function percent(pct) { return pct.toLocaleString("vi-VN", { maximumFractionDigits: 1 }) + "%"; }
 
   function buildMilestoneSelect(sel, list, labelFn, keyIdx, xuIdx) {
     sel.innerHTML = "";
@@ -87,7 +111,7 @@
       const opt = document.createElement("option");
       opt.value = String(row[keyIdx]);
       const c = cumulative(list, row[keyIdx], keyIdx, xuIdx);
-      opt.textContent = `${labelFn(row)}  —  cộng dồn ${fmt(c.xu)} xu`;
+      opt.textContent = labelFn(row) + ' · ' + fmt(c.xu) + ' xu';
       sel.appendChild(opt);
     }
   }
@@ -99,21 +123,23 @@
   }
 
   function buildDays() {
-    const body = $("daysBody");
-    body.innerHTML = "";
-    state.days.forEach((d, i) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td class="day">Ngày ${i + 1}</td>
-        <td class="sep"><select data-i="${i}" data-f="tg">${groupOptions(D.thapDaily, d.tg)}</select></td>
-        <td><input type="number" min="1" max="10" placeholder="-" data-i="${i}" data-f="tr" value="${d.tr}"></td>
-        <td class="xu" id="xuT${i}">0</td>
-        <td class="sep"><select data-i="${i}" data-f="lg">${groupOptions(D.loiDai, d.lg)}</select></td>
-        <td><input type="number" min="1" max="20" placeholder="-" data-i="${i}" data-f="lr" value="${d.lr}"></td>
-        <td class="xu" id="xuL${i}">0</td>
-        <td class="sep total" id="xuD${i}">0</td>`;
-      body.appendChild(tr);
-    });
+    $("daysBody").innerHTML = state.days.map((d, i) => {
+      const phase = {0: "Ngày 1–4", 4: "Ngày 5–11", 11: "Ngày 12–15"}[i];
+      function game(title, table, group, rank, id, max) {
+        return `<div class="game"><span>${title} · Top ${max}</span>
+          <select aria-label="Nhóm ${title} ngày ${i+1}" data-i="${i}" data-f="${group}">${groupOptions(table,d[group])}</select>
+          <input aria-label="Hạng ${title} ngày ${i+1}" type="number" min="1" inputmode="numeric" placeholder="Top" data-i="${i}" data-f="${rank}" value="${d[rank] === "" ? "" : Number(d[rank])}">
+          <b class="xu" id="${id}${i}"></b></div>`;
+      }
+      return (phase ? `<h3 class="phase">${phase}</h3>` : "") + `<div class="day-grid day">
+        <b>Ngày ${i+1}</b>
+        <button class="collapse" aria-expanded="${i === 0 || i === 4 || i === 11}">Ngày ${i+1}</button>
+        ${game("Tháp Ma Hồn", D.thapDaily, "tg", "tr", "xuT", 10)}
+        ${game("Lôi Đài", D.loiDai, "lg", "lr", "xuL", 20)}
+        <strong id="xuD${i}"></strong>
+        <label><input type="checkbox" aria-label="Xong ngày ${i+1}" data-i="${i}" data-f="done" ${d.done ? "checked" : ""}><span>Xong</span></label>
+      </div>`;
+    }).join("");
   }
 
   function buildRefTables() {
@@ -142,28 +168,21 @@
   // ---------- Cập nhật kết quả ----------
 
   function render() {
-    const pb = cumulative(D.phoBan, state.phoBan);
-    const th = cumulative(D.thap, state.thap);
-    const lc = cumulative(D.lucChien, state.lucChien, 0, 2);
-    const milestone = pb.xu + th.xu + lc.xu;
-
-    $("subPhoBan").innerHTML = `Nhận ${pb.count} mốc · <b>${fmt(pb.xu)}</b> xu`;
-    $("subThap").innerHTML = `Nhận ${th.count} mốc · <b>${fmt(th.xu)}</b> xu`;
-    $("subLucChien").innerHTML = `Nhận ${lc.count} mốc · <b>${fmt(lc.xu)}</b> xu`;
-
-    let sumT = 0, sumL = 0;
-    state.days.forEach((d, i) => {
-      const t = rankReward(D.thapDaily, d.tg, d.tr);
-      const l = rankReward(D.loiDai, d.lg, d.lr);
-      sumT += t; sumL += l;
+    const {pb, th, lc, milestone, days, sumT, sumL, daily, total, remain, pct} = calc(state);
+    for (const [id, part] of [["PhoBan",pb], ["Thap",th], ["LucChien",lc]]) {
+      $("sub" + id).innerHTML = `${part.count} mốc <b>+${fmt(part.xu)} xu</b>`;
+    }
+    let completed = 0, earned = milestone;
+    days.forEach(({t,l}, i) => {
       setXu($("xuT" + i), t);
       setXu($("xuL" + i), l);
       $("xuD" + i).textContent = fmt(t + l);
+      if (state.days[i].done) { completed++; earned += t + l; }
     });
-    const daily = sumT + sumL;
-    const total = milestone + daily;
-    const remain = D.target - total;
-
+    const left = D.days - completed;
+    $("pace").textContent = `Đã xong ${completed}/${D.days} ngày. ` + (earned >= D.target ? "Đã đạt mục tiêu." :
+      left ? `Cần trung bình ${fmt(Math.ceil((D.target - earned) / left))} xu/ngày trong ${left} ngày còn lại, chỉ tính kết quả đã đánh dấu.` :
+      `Còn thiếu ${fmt(remain)} xu.`);
     $("sumThapDaily").textContent = fmt(sumT);
     $("sumLoi").textContent = fmt(sumL);
     $("sumDaily2").textContent = fmt(daily);
@@ -172,22 +191,12 @@
     $("sumTotal").textContent = fmt(total);
     $("target").textContent = fmt(D.target);
 
-    const box = $("remainBox");
-    if (remain > 0) {
-      box.className = "stat bad";
-      $("remainLabel").textContent = "Còn thiếu";
-      $("remain").textContent = fmt(remain);
-    } else {
-      box.className = "stat ok";
-      $("remainLabel").textContent = remain === 0 ? "Vừa đủ!" : "Đủ rồi, dư";
-      $("remain").textContent = fmt(-remain);
-    }
-
-    const pct = Math.min(100, (total / D.target) * 100);
+    $("remainBox").className = remain > 0 ? "bad" : "good";
+    $("remainLabel").textContent = remain > 0 ? "Còn thiếu" : remain === 0 ? "Vừa đủ" : "Vượt mục tiêu";
+    $("remain").textContent = fmt(Math.abs(remain)) + " xu";
     $("progress").firstElementChild.style.width = pct + "%";
     $("progress").classList.toggle("done", remain <= 0);
-    $("progressLabel").textContent = `${fmt(total)} / ${fmt(D.target)} (${pct.toFixed(1)}%)`;
-
+    $("progressLabel").textContent = percent(pct);
     updateSaveState();
   }
 
@@ -195,44 +204,6 @@
     el.textContent = fmt(v);
     el.classList.toggle("zero", v === 0);
   }
-
-  // ---------- Lưu ----------
-
-  function isDirty() {
-    return JSON.stringify(state) !== baselineJson;
-  }
-
-  function updateSaveState() {
-    const dirty = isDirty();
-    const el = $("saveState");
-    $("btnSave").classList.toggle("dirty", dirty);
-    el.classList.toggle("dirty", dirty);
-    if (dirty) el.textContent = "● Có thay đổi chưa lưu";
-    else if (savedJson) el.textContent = "✓ Đã lưu trên máy này";
-    else el.textContent = "Chưa lưu lần nào";
-  }
-
-  function save() {
-    savedJson = JSON.stringify(state);
-    baselineJson = savedJson;
-    try {
-      localStorage.setItem(STORAGE_KEY, savedJson);
-      toast("Đã lưu!");
-    } catch (e) {
-      toast("Không lưu được (trình duyệt chặn bộ nhớ)");
-    }
-    updateSaveState();
-  }
-
-  function toast(msg) {
-    const t = $("toast");
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => t.classList.remove("show"), 1600);
-  }
-
-  // ---------- Sự kiện ----------
 
   function bind() {
     $("selPhoBan").addEventListener("change", (e) => { state.phoBan = Number(e.target.value); render(); });
@@ -243,27 +214,43 @@
       const el = e.target;
       const i = el.dataset.i, f = el.dataset.f;
       if (i === undefined || !f) return;
-      state.days[i][f] = el.value;
+      if (f === "done") {
+        if (el.checked) state.days[i].done = true;
+        else delete state.days[i].done;
+      } else if (el.type === "number") state.days[i][f] = el.value === "" ? "" : String(Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(Number(el.value)))));
+      else state.days[i][f] = el.value;
       render();
     };
+    $("daysBody").addEventListener("click", e => {
+      const button = e.target.closest(".collapse");
+      if (button) button.setAttribute("aria-expanded", button.getAttribute("aria-expanded") !== "true");
+    });
     $("daysBody").addEventListener("input", onDayInput);
-    $("daysBody").addEventListener("change", onDayInput);
-
-    $("btnCopyDay1").addEventListener("click", () => {
-      const d1 = state.days[0];
-      state.days = state.days.map(() => Object.assign({}, d1));
+    $("daysBody").addEventListener("change", e => {
+      const el = e.target;
+      if (el.type === "number") el.value = state.days[el.dataset.i][el.dataset.f];
+    });
+    $("btnCopyDay1").onclick = () => {
+      const [from,to] = $("range").value.split("-").map(Number);
+      const source = state.days[from - 1];
+      const group = $("copyGroup").checked;
+      if (!confirm(`Chép hạng${group ? " và nhóm" : ""} ngày ${from} sang ngày ${from+1}–${to}?`)) return;
+      for (const d of state.days.slice(from,to)) {
+        d.tr = source.tr;
+        d.lr = source.lr;
+        if (group) { d.tg = source.tg; d.lg = source.lg; }
+      }
       buildDays();
       render();
-    });
+      UI.toast("Đã sao chép hạng");
+    };
 
     $("btnClearDays").addEventListener("click", () => {
-      if (!confirm("Xóa hạng đã nhập của cả 15 ngày?")) return;
-      state.days.forEach((d) => { d.tr = ""; d.lr = ""; });
+      if (!confirm("Xóa hạng và dấu hoàn thành của cả 15 ngày?")) return;
+      state.days.forEach((d) => { d.tr = ""; d.lr = ""; delete d.done; });
       buildDays();
       render();
     });
-
-    $("btnSave").addEventListener("click", save);
 
     $("btnReset").addEventListener("click", () => {
       if (!confirm("Đặt lại tất cả về mặc định? (Bấm Lưu sau đó để ghi đè dữ liệu đã lưu)")) return;
@@ -272,14 +259,6 @@
       render();
     });
 
-    // Ctrl+S để lưu
-    document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
-    });
-
-    window.addEventListener("beforeunload", (e) => {
-      if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
-    });
   }
 
   // ---------- Khởi động ----------

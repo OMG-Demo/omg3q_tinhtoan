@@ -2,104 +2,74 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tính Xu Skin Tử CMTG</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tính xu Skin Tử CMTG · OMG3Q Tools</title>
+  <link rel="icon" href="assets/crest.svg">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <script src="js/ui.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/cmtg.js?v=2" defer></script>
 </head>
-<body>
-  <div class="container">
-    <header class="top">
-      <h1>💜 Tính Xu Skin Tử CMTG</h1>
-      <a class="back" href="index.html">← Trang chủ</a>
-    </header>
-
-    <!-- Tổng kết -->
-    <section class="panel summary">
-      <div class="stats">
-        <div class="stat"><div class="k">Quà mốc (cộng dồn)</div><div class="v" id="sumMilestone">0</div></div>
-        <div class="stat"><div class="k">Quà 15 ngày</div><div class="v" id="sumDaily">0</div></div>
-        <div class="stat gold"><div class="k">Tổng Kim Tinh Vân</div><div class="v" id="sumTotal">0</div></div>
-        <div class="stat"><div class="k">Mục tiêu</div><div class="v" id="target">0</div></div>
-        <div class="stat bad" id="remainBox"><div class="k" id="remainLabel">Còn thiếu</div><div class="v" id="remain">0</div></div>
+<body class="cmtg">
+  <header id="header"></header>
+  <main>
+    <div class="title-row">
+      <h1>Tính xu Skin Tử CMTG</h1>
+      <div id="actions"></div>
+    </div>
+    <section class="score" aria-label="Tiến độ Skin Tử">
+      <img src="assets/crystal.svg" alt="">
+      <div class="goal">
+        <div class="row"><span>Kim Tinh Vân</span><b id="progressLabel"></b></div>
+        <div class="value"><strong id="sumTotal"></strong> / <span id="target"></span> xu</div>
+        <div class="track" id="progress"><div></div></div>
       </div>
-      <div class="progress" id="progress"><div></div></div>
-      <div class="progress-label" id="progressLabel">0%</div>
-      <div class="actions">
-        <button class="primary" id="btnSave">💾 Lưu</button>
-        <button class="danger" id="btnReset">↺ Đặt lại mặc định</button>
-        <span class="save-state" id="saveState"></span>
+      <div id="remainBox"><span id="remainLabel"></span><strong id="remain"></strong></div>
+      <div class="breakdown">
+        <div>Quà mốc <b id="sumMilestone"></b></div>
+        <div>Quà 15 ngày <b id="sumDaily"></b></div>
       </div>
     </section>
-
-    <!-- Mốc tích lũy -->
-    <section class="panel">
-      <h2>Quà mốc <small>— nhận cộng dồn tất cả các mốc thấp hơn mốc đã chọn</small></h2>
-      <div class="grid-3">
-        <div class="field">
-          <label for="selPhoBan">Cấp Phó Bản (chương)</label>
-          <select id="selPhoBan"></select>
-          <div class="sub" id="subPhoBan"></div>
-        </div>
-        <div class="field">
-          <label for="selThap">Tầng Tháp Ma Hồn</label>
-          <select id="selThap"></select>
-          <div class="sub" id="subThap"></div>
-        </div>
-        <div class="field">
-          <label for="selLucChien">Mốc Lực Chiến</label>
-          <select id="selLucChien"></select>
-          <div class="sub" id="subLucChien"></div>
-        </div>
+    <nav class="tabs" aria-label="Tính xu">
+      <button data-tab="milestones" aria-controls="milestones" aria-pressed="true"><i data-icon="gift"></i>Quà mốc</button>
+      <button data-tab="ranking" aria-controls="ranking" aria-pressed="false"><i data-icon="trophy"></i>Xếp hạng 15 ngày</button>
+      <button data-tab="reference" aria-controls="reference" aria-pressed="false"><i data-icon="book"></i>Bảng quà</button>
+    </nav>
+    <section class="panel" id="milestones">
+      <h2>Quà mốc tích lũy</h2>
+      <p class="hint">Chọn mốc cao nhất đã đạt. Xu của các mốc thấp hơn được cộng tự động.</p>
+      <div class="fields">
+        <div><label for="selPhoBan"><i data-icon="map"></i>Phó Bản</label><select id="selPhoBan"></select><div id="subPhoBan"></div></div>
+        <div><label for="selThap"><i data-icon="tower"></i>Tháp Ma Hồn</label><select id="selThap"></select><div id="subThap"></div></div>
+        <div><label for="selLucChien"><i data-icon="swords"></i>Lực Chiến</label><select id="selLucChien"></select><div id="subLucChien"></div></div>
       </div>
+      <div class="next"><button data-go="ranking">Nhập hạng 15 ngày <i data-icon="arrow"></i></button></div>
     </section>
-
-    <!-- 15 ngày -->
-    <section class="panel">
-      <h2>Xếp hạng 15 ngày <small>— Tháp Ma Hồn (top 1–10) &amp; Lôi Đài tranh bá (top 1–20)</small></h2>
+    <section class="panel" id="ranking" hidden>
+      <h2>Xếp hạng 15 ngày</h2>
+      <p class="hint">Để trống hoặc ngoài hạng thưởng sẽ nhận 0 xu. Đánh dấu ngày đã xong để tính mức cần đạt cho những ngày còn lại.</p>
       <div class="bulk">
-        <button id="btnCopyDay1">Áp dụng Ngày 1 cho tất cả các ngày</button>
-        <button class="danger" id="btnClearDays">Xóa hạng 15 ngày</button>
+        <select id="range" aria-label="Phạm vi sao chép">
+          <option value="1-15">Ngày 1 → cả 15 ngày</option>
+          <option value="1-4">Ngày 1 → ngày 1–4</option>
+          <option value="5-11">Ngày 5 → ngày 5–11</option>
+          <option value="12-15">Ngày 12 → ngày 12–15</option>
+        </select>
+        <label><input type="checkbox" id="copyGroup"> Chép cả nhóm</label>
+        <button id="btnCopyDay1"><i data-icon="copy"></i>Sao chép hạng</button>
+        <button class="danger" id="btnClearDays">Xóa hạng</button>
       </div>
-      <div class="table-wrap">
-        <table class="days">
-          <thead>
-            <tr class="group">
-              <th rowspan="2">Ngày</th>
-              <th colspan="3" class="sep">🗼 Tháp Ma Hồn</th>
-              <th colspan="3" class="sep">🥊 Lôi Đài</th>
-              <th rowspan="2" class="sep">Tổng ngày</th>
-            </tr>
-            <tr>
-              <th class="sep">Nhóm</th><th>Top</th><th>Xu</th>
-              <th class="sep">Nhóm</th><th>Top</th><th>Xu</th>
-            </tr>
-          </thead>
-          <tbody id="daysBody"></tbody>
-          <tfoot>
-            <tr>
-              <td>Tổng</td>
-              <td class="sep" colspan="2"></td><td class="xu" id="sumThapDaily">0</td>
-              <td class="sep" colspan="2"></td><td class="xu" id="sumLoi">0</td>
-              <td class="sep total" id="sumDaily2">0</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <p class="hint">Để trống ô Top (hoặc nhập ngoài top thưởng) = 0 xu. Tháp Ma Hồn: top 1, 2, 3, 4–10. Lôi Đài: top 1, 2, 3, 4–10, 11–20.</p>
+      <p id="pace"></p>
+      <div class="day-grid day-head"><span>Ngày</span><span>Tháp Ma Hồn · Top 10</span><span>Lôi Đài · Top 20</span><span>Tổng xu</span><span>Xong</span></div>
+      <div id="daysBody"></div>
+      <div class="totals"><span>Tháp <b id="sumThapDaily"></b></span><span>Lôi Đài <b id="sumLoi"></b></span><span>Tổng <b id="sumDaily2"></b></span></div>
     </section>
-
-    <!-- Bảng tham chiếu -->
-    <section class="panel">
-      <details class="ref">
-        <summary>📋 Xem bảng quà tham chiếu</summary>
-        <div class="ref-grid" id="refTables"></div>
-      </details>
+    <section class="panel" id="reference" hidden>
+      <h2>Bảng quà tham chiếu</h2>
+      <p class="hint">Số xu nhận tại từng mốc, chưa cộng dồn.</p>
+      <div id="refTables"></div>
     </section>
-  </div>
-
-  <div class="toast" id="toast">Đã lưu!</div>
-
-  <script src="js/data.js"></script>
-  <script src="js/cmtg.js"></script>
+  </main>
+  <div id="toast" role="status"></div>
 </body>
 </html>

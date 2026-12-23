@@ -2,30 +2,52 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OMG3Q - Công cụ tính toán</title>
-  <link rel="stylesheet" href="css/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bộ công cụ · OMG3Q Tools</title>
+  <link rel="icon" href="assets/crest.svg">
+  <link rel="stylesheet" href="css/style.css?v=2">
+  <script src="js/ui.js" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/cmtg.js?v=2" defer></script>
+  <script src="js/nap-data.js" defer></script>
+  <script src="js/nap.js?v=2" defer></script>
 </head>
-<body>
-  <div class="container">
-    <div class="hero">
-      <h1>⚔️ OMG3Q - Công cụ tính toán</h1>
-      <p>Chọn chức năng bên dưới</p>
-    </div>
+<body class="home">
+  <header id="header"></header>
+  <main>
 
-    <div class="cards">
-      <a class="card-link" href="cmtg.html">
-        <div class="icon">💜</div>
-        <h2>Tính Xu Skin Tử CMTG</h2>
-        <p>Tính tổng Kim Tinh Vân từ Phó Bản, Lực Chiến, Tháp Ma Hồn và 15 ngày xếp hạng — xem còn thiếu bao nhiêu để đủ 55.000 xu.</p>
+    <section class="hero">
+      <div class="ornament" aria-hidden="true"><i></i></div>
+      <h1>Bộ công cụ <span>OMG3Q</span></h1>
+      <p>Tính xu Skin Tử, lên kế hoạch nạp và sao chép câu lễ.</p>
+    </section>
+    <div class="tools">
+      <a class="festival" href="cau-le.html">
+        <img src="assets/letter.svg" alt="">
+        <div><h2>Câu lễ</h2><p>Copy từng câu để dán vào game</p></div>
+        <span>Mở danh sách <i data-icon="arrow"></i></span>
       </a>
-
-      <a class="card-link" href="nap.html">
-        <div class="icon">💰</div>
-        <h2>Tính Nạp</h2>
-        <p>Chọn gói nạp (lễ đơn / lễ đôi), tính Item Lễ đổi quà, điểm Tiệm thần bí và mốc Hoàn trả nạp.</p>
+      <a class="tool" href="cmtg.html">
+        <div class="art">
+          <img src="assets/crystal.svg" alt="">
+          <h2>Skin Tử CMTG</h2>
+          <p>Tính Kim Tinh Vân từ quà mốc và xếp hạng 15 ngày.</p>
+        </div>
+        <div id="homeCmtg" class="preview"></div>
+        <span class="cta">Tính xu Skin Tử <i data-icon="arrow"></i></span>
+      </a>
+      <a class="tool amber" href="nap.html">
+        <div class="art">
+          <img src="assets/ingot.svg" alt="">
+          <h2>Tính Nạp</h2>
+          <p>Chọn gói nạp, đổi quà lễ và kiểm tra mốc hoàn trả.</p>
+        </div>
+        <div id="homeNap" class="preview"></div>
+        <span class="cta">Tính nạp <i data-icon="arrow"></i></span>
       </a>
     </div>
-  </div>
+    <p class="device"><i data-icon="device"></i> Kết quả tính và dấu đã copy được lưu trên trình duyệt này.</p>
+  </main>
+  <div id="toast" role="status"></div>
 </body>
 </html>
