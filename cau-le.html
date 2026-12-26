@@ -3,33 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Câu lễ · OMG3Q Tools</title>
+  <title>Sự Kiện Câu Chúc · OMG3Q Tools</title>
   <link rel="icon" href="assets/crest.svg">
   <link rel="stylesheet" href="css/style.css?v=2">
-  <link rel="stylesheet" href="css/cau-le.css">
+  <link rel="stylesheet" href="css/cau-le.css?v=3">
   <script src="js/ui.js" defer></script>
-  <script src="js/cau-le.js" defer></script>
+  <script src="js/cau-le.js?v=3" defer></script>
 </head>
 <body class="cau-le">
   <header id="header"></header>
   <main>
-    <div class="title-row">
-      <h1>Câu lễ</h1>
-      <button id="openEditor">Nhập câu lễ</button>
-    </div>
     <div class="event">
       <img src="assets/letter.svg" alt="">
       <div>
-        <h2 id="eventName">Đang tải câu lễ…</h2>
-        <p id="eventInfo">Chạm Copy, rồi dán vào game.</p>
+        <h1>Sự Kiện Câu Chúc</h1>
+        <p id="eventInfo">Đang tải danh sách…</p>
       </div>
+      <button id="openEditor">Nhập câu chúc</button>
       <button hidden id="backToList">Về danh sách chung</button>
     </div>
     <div id="loadError" hidden role="alert">
       <p>Không tải được danh sách chung. Bạn có thể thử lại hoặc nhập danh sách riêng.</p>
       <button id="retry">Thử lại</button>
     </div>
-    <section id="wishes" aria-label="Danh sách câu lễ" hidden>
+    <section id="wishes" aria-label="Danh sách câu chúc" hidden>
       <div class="copy-toolbar">
         <div class="row">
           <b id="copiedCount" aria-live="polite"></b>
@@ -43,11 +40,9 @@
     </section>
     <dialog id="editor" aria-labelledby="editorTitle">
       <div class="row">
-        <h2 id="editorTitle">Nhập câu lễ</h2>
+        <h2 id="editorTitle">Nhập câu chúc</h2>
         <button id="closeEditor" aria-label="Đóng"><i data-icon="close"></i></button>
       </div>
-      <label for="newName">Tên lễ</label>
-      <input id="newName" maxlength="80" placeholder="Ví dụ Giáng Sinh">
       <label for="rawWishes">Dán 50 hoặc 100 câu</label>
       <textarea id="rawWishes" rows="6" spellcheck="false" placeholder="1. Giáng Sinh an lành niềm vui lan tỏa&#10;2. Chuông ngân vang vọng đón mùa Noel"></textarea>
       <div class="row">

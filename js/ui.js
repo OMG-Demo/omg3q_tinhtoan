@@ -45,7 +45,7 @@ const UI = (() => {
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => $("toast").classList.remove("show"), 2600);
   }
-  const links = [["home", "Trang chủ", "home"], ["cmtg", "Skin Tử CMTG", "gem"], ["nap", "Tính nạp", "coins"], ["cau-le", "Câu lễ", "mail"]];
+  const links = [["home", "Trang chủ", "home"], ["cmtg", "Skin Tử CMTG", "gem"], ["nap", "Tính nạp", "coins"], ["cau-le", "Câu chúc", "mail"]];
   $("header").innerHTML = `<div class="bar">
     <a href="index.html" class="brand"><img src="assets/crest.svg" alt="">OMG3Q <b>Tools</b></a>
     <nav aria-label="Điều hướng chính">${links.map(([id, label, name]) =>

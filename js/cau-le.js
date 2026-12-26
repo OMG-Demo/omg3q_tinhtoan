@@ -20,7 +20,7 @@ function parseWishes(raw) {
   const lines = text.split("\n")
     .map(line => line.trim().replace(/\\$/, "").replace(/^\d{1,3}[.)、:](?!\d)\s*/u, "").trim())
     .filter(Boolean);
-  return { name: heading?.[1].trim() || "", lines, valid: lines.length === 50 || lines.length === 100 };
+  return { lines, valid: lines.length === 50 || lines.length === 100 };
 }
 
 if (typeof document !== "undefined") {
@@ -50,7 +50,7 @@ if (typeof document !== "undefined") {
     // Bản xem thử không ghi đè tiến độ danh sách chung.
     if (current !== published) return;
     try {
-      localStorage.setItem(key, JSON.stringify({ name:current.name, lines:current.lines, copied:[...copied] }));
+      localStorage.setItem(key, JSON.stringify({ lines:current.lines, copied:[...copied] }));
     } catch { /* Cho phép copy cả khi trình duyệt tắt lưu cục bộ. */ }
   }
 
@@ -58,10 +58,9 @@ if (typeof document !== "undefined") {
     current = list;
     const preview = list !== published;
     const previous = UI.read(key);
-    const same = !preview && previous?.name === list.name &&
+    const same = !preview && previous &&
       JSON.stringify(previous.lines) === JSON.stringify(list.lines) && Array.isArray(previous.copied);
     copied = new Set(same ? previous.copied.filter(i => Number.isInteger(i) && i >= 0 && i < list.lines.length) : []);
-    $("eventName").textContent = list.name || "Danh sách câu lễ";
     $("eventInfo").textContent = preview ? "Bản xem thử trên máy này" : "Chạm Copy, rồi dán vào game.";
     $("backToList").hidden = !preview;
     $("loadError").hidden = true;
@@ -70,6 +69,9 @@ if (typeof document !== "undefined") {
     $("wishList").replaceChildren(...list.lines.map((line,i) => {
       const row = document.createElement("li");
       const button = document.createElement("button");
+      const number = document.createElement("b");
+      number.className = "wish-number";
+      number.textContent = String(i + 1);
       const content = document.createElement("span");
       content.textContent = line;
       button.addEventListener("click", async () => {
@@ -79,7 +81,7 @@ if (typeof document !== "undefined") {
         update();
         UI.toast("Đã copy câu " + (i + 1));
       });
-      row.append(button, content);
+      row.append(button, number, content);
       return row;
     }));
     update();
@@ -108,7 +110,7 @@ if (typeof document !== "undefined") {
 
   async function load() {
     $("loadError").hidden = true;
-    $("eventName").textContent = "Đang tải câu lễ…";
+    $("eventInfo").textContent = "Đang tải danh sách…";
     const url = location.protocol === "file:"
       ? "https://omg-demo.github.io/omg3q_tinhtoan/cau-le.txt" : "cau-le.txt";
     try {
@@ -120,7 +122,7 @@ if (typeof document !== "undefined") {
       if (!current) show(published);
     } catch {
       if (current) return;
-      $("eventName").textContent = "Câu lễ";
+      $("eventInfo").textContent = "Chưa có dữ liệu.";
       $("loadError").hidden = false;
     }
   }
@@ -143,9 +145,7 @@ if (typeof document !== "undefined") {
     update();
   };
   function draft() {
-    const data = parseWishes($("rawWishes").value);
-    data.name = $("newName").value.trim() || data.name;
-    return data;
+    return parseWishes($("rawWishes").value);
   }
   function validate() {
     const {lines, valid} = draft();
@@ -159,7 +159,7 @@ if (typeof document !== "undefined") {
     $("editor").showModal();
   };
   $("closeEditor").onclick = () => $("editor").close();
-  $("rawWishes").oninput = $("newName").oninput = validate;
+  $("rawWishes").oninput = validate;
   $("previewList").onclick = () => {
     const data = draft();
     if (!data.valid) return;
@@ -170,7 +170,7 @@ if (typeof document !== "undefined") {
   $("copyFile").onclick = async () => {
     const data = draft();
     if (!data.valid) return;
-    const text = (data.name ? "# " + data.name + "\n" : "") + data.lines.join("\n");
+    const text = data.lines.join("\n");
     if (await copyText(text)) $("fileStatus").textContent = "Đã copy nội dung. Mở GitHub để đăng.";
   };
   load();

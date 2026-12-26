@@ -12,15 +12,15 @@ Bộ tính toán viết bằng HTML, CSS và JavaScript thuần. Không cần c�
 - **Tổng quà** hiển thị kế hoạch, có thể gồm quà lễ hoặc quà tiệm chưa đủ điều kiện. Quà hoàn trả chưa đạt được liệt kê riêng.
 - Nút sáng/tối ở góc trên đổi giao diện. Trong trang tính nạp, mở **… → Sửa bảng dữ liệu** để tùy chỉnh gói nạp, quà và các mốc.
 
-## Câu lễ
+## Sự Kiện Câu Chúc
 
-Mở [Câu lễ](https://omg-demo.github.io/omg3q_tinhtoan/cau-le.html) để copy từng lời chúc. Chỉ nội dung câu được sao chép. Dấu đã copy được lưu riêng trên mỗi trình duyệt và đặt lại khi danh sách chung thay đổi.
+Mở [Sự Kiện Câu Chúc](https://omg-demo.github.io/omg3q_tinhtoan/cau-le.html) để copy từng lời chúc. STT luôn giữ nguyên khi ẩn các câu đã copy. Chỉ nội dung câu được sao chép. Dấu đã copy được lưu riêng trên mỗi trình duyệt và đặt lại khi danh sách chung thay đổi.
 
-1. Bấm **Nhập câu lễ**, nhập tên lễ và dán đoạn 50 hoặc 100 câu. Mỗi câu có thể nằm trên một dòng hoặc được đánh số liên tiếp dạng `1. … 2. …`. Dùng **Xem thử** để kiểm tra.
-2. Để công khai, mở lại **Nhập câu lễ → Cập nhật cho mọi người trên GitHub → Copy nội dung tệp**.
+1. Bấm **Nhập câu chúc**, dán đoạn 50 hoặc 100 câu. Mỗi câu có thể nằm trên một dòng hoặc được đánh số liên tiếp dạng `1. … 2. …`. Dùng **Xem thử** để kiểm tra.
+2. Để công khai, mở lại **Nhập câu chúc → Cập nhật cho mọi người trên GitHub → Copy nội dung tệp**.
 3. Mở [tệp cau-le.txt trên GitHub](https://github.com/OMG-Demo/omg3q_tinhtoan/edit/main/cau-le.txt), thay toàn bộ nội dung và chọn **Commit changes** trên nhánh `main`. Sau khi Pages triển khai, tải lại trang để thấy danh sách mới. Mỗi lần cập nhật thay thế danh sách trước.
 
-Có thể sửa trực tiếp `cau-le.txt` với dòng đầu tùy chọn dạng `# Tên lễ` và 50 hoặc 100 câu bên dưới. Trang không cần khóa truy cập GitHub. Khi mở bằng `file://`, trang đọc danh sách công khai qua mạng. Dùng máy chủ cục bộ nếu muốn xem bản trong thư mục dự án.
+Có thể sửa trực tiếp `cau-le.txt` với 50 hoặc 100 câu. Dòng tên lễ cũ bắt đầu bằng `# ` được bỏ qua. Trang không cần khóa truy cập GitHub. Khi mở bằng `file://`, trang đọc danh sách công khai qua mạng. Dùng máy chủ cục bộ nếu muốn xem bản trong thư mục dự án.
 
 ## Bản lưu và phương án
 
